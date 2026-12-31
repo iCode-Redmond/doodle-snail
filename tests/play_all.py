@@ -34,8 +34,8 @@ async def main():
         await g.click('#go'); await g.wait_for_function('!playing')
         async with g.expect_download() as d: await g.click('#cam')
         print('saved',(await d.value).suggested_filename)
-        for n,w,h,l in (('phone',390,844,21),('ipad',1024,768,21),('ipadp',768,1024,63),('desk',1280,720,63),('short',1366,650,19),('maze',1024,768,36),('fix',1024,768,47),('mirror',1024,768,51),('mem',1024,768,57),('phone2',390,844,42)):
-            await g.set_viewport_size({'width':w,'height':h}); await g.goto(URL+f'?l={l}'); await g.click('#bulb') if l!=63 else None
+        for n,w,h,l in (('phone',390,844,21),('ipad',1024,768,21),('ipadp',768,1024,78),('desk',1280,720,78),('short',1366,650,19),('maze',1024,768,36),('fix',1024,768,47),('mirror',1024,768,51),('mem',1024,768,57),('phone2',390,844,42),('tunnel',1024,768,67),('ice',390,844,71),('big',1024,768,77)):
+            await g.set_viewport_size({'width':w,'height':h}); await g.goto(URL+f'?l={l}'); await g.click('#bulb') if l!=78 else None
             o=await g.evaluate("({x:document.documentElement.scrollWidth-innerWidth,y:document.documentElement.scrollHeight-innerHeight})"); print(n,'overflow',o)
             if SHOTS: await g.screenshot(path=f'{SHOTS}/v_{n}.png')
         if SHOTS: await g.click('#map'); await g.screenshot(path=f'{SHOTS}/v_map.png')

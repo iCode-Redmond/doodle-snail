@@ -19,6 +19,9 @@ Tap the arrow tiles, press Go, and the snail draws the picture. Children do not 
 | 48 to 52 | Mirror: draw the other half |
 | 53 to 57 | Memory: the picture hides |
 | 58 to 62 | Big thinkers: few tiles, big pictures |
+| 63 to 67 | Magic tunnels: go in one, come out of its twin |
+| 68 to 72 | Super slippery: slide on ice until something stops you |
+| 73 to 77 | Treasure hunt: get the key, open the door |
 | Star | Draw anything and save the picture |
 
 All levels are open from the start. Add `?l=15` to the link to open a level by number.
