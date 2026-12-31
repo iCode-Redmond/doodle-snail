@@ -13,6 +13,12 @@ Tap the arrow tiles, press Go, and the snail draws the picture. Children do not 
 | 15 to 21 | Slides: diagonal lines, a house, a fish, a heart |
 | 22 to 27 | Repeat |
 | 28 to 32 | Jump without drawing |
+| 33 to 37 | Mazes: find a way around the rocks |
+| 38 to 42 | Berries: plan a short trip |
+| 43 to 47 | Fix it: find the wrong tile |
+| 48 to 52 | Mirror: draw the other half |
+| 53 to 57 | Memory: the picture hides |
+| 58 to 62 | Big thinkers: few tiles, big pictures |
 | Star | Draw anything and save the picture |
 
 All levels are open from the start. Add `?l=15` to the link to open a level by number.

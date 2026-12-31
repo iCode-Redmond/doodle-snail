@@ -64,7 +64,7 @@ dialog h3{margin:16px 0 8px;font-size:18px}
   <section class="side">
     <div class="tiles" id="tiles"></div>
     <div class="strip"><div class="slots" id="slots"></div>
-      <div class="tools"><button class="ic" id="undo" aria-label="Take one back"></button><button class="ic" id="clear" aria-label="Start over"></button><button class="ic" id="bulb" aria-label="Help me"></button><button class="ic" id="cam" aria-label="Save my picture"></button></div></div>
+      <div class="tools"><button class="ic" id="undo" aria-label="Take one back"></button><button class="ic" id="clear" aria-label="Start over"></button><button class="ic" id="bulb" aria-label="Help me"></button><button class="ic" id="eye" aria-label="Look again"></button><button class="ic" id="cam" aria-label="Save my picture"></button></div></div>
     <div class="row" id="win" hidden><button class="go" id="next">Next</button><b id="yay"></b></div>
     <div class="row" id="ctl"><button class="go" id="go"></button>
       <div class="rep" id="rep"><button class="ic" id="less" aria-label="Repeat fewer times">&minus;</button><b id="n"></b><button class="ic" id="more" aria-label="Repeat more times">+</button></div></div>
@@ -117,9 +117,58 @@ const WORLDS=[
  ['Equal sign','Jump down to the next line.',3,2,'RRjDLL',A+'j'],
  ['Smile','Two eyes and a happy mouth.',3,1,'DjRjRUDj23LL4',X+'j'],
  ['Ice cream','A purple scoop on an orange cone.',2,3,'p1RR2LLLLo2211',X+'jpo']]],
+['Mazes',[
+ ['Rock in the way','Get the berry. Go around the rock!',2,3,'',A,1,{rocks:'43',berries:'63'}],
+ ['Big wall','Which way is around the wall?',2,3,'',A,1,{rocks:'42 43 44',berries:'63'}],
+ ['Out of the cave','The way out is behind you!',4,3,'',A,1,{rocks:'32 42 52 53 34 44 54',berries:'73'}],
+ ['Two walls','Find the gaps in the walls.',0,3,'',A,1,{rocks:'20 21 22 23 24 42 43 44 45 46',berries:'63'}],
+ ['Only slides','No straight arrows this time!',1,3,'','1234',1,{rocks:'33 53',berries:'73'}]]],
+['Berries',[
+ ['Two berries','Eat both. Which one goes first?',3,3,'',A,1,{berries:'23 63',slack:0}],
+ ['Three berries','Count the boxes. Plan your trip!',4,3,'',A,1,{berries:'41 61 64',slack:0}],
+ ['Rocky lunch','Three berries and two rocks.',1,3,'',A,1,{rocks:'43 53',berries:'33 61 65',slack:1}],
+ ['Four corners','Slides are faster!',4,3,'',X,1,{berries:'21 61 65 25',slack:0}],
+ ['Berry feast','Five berries. Eat them all!',1,3,'',X,1,{berries:'23 31 43 55 63',slack:1}]]],
+['Fix it',[
+ ['Oh no!','One tile is wrong. Tap it, then pick a new one.',3,2,'RRDD',A,1,{pre:'RRUD'}],
+ ['Broken square','Press Go and watch. Where does it go wrong?',3,2,'RRDDLLUU',A,1,{pre:'RRDDLRUU'}],
+ ['Wrong color','One color is wrong.',4,1,'rDyDgD','Dryg',1,{pre:'rDgDgD'}],
+ ['Broken house','Find the wrong tile.',3,3,'12DDLLUURR',A+'12',1,{pre:'12DDLLUURL'}],
+ ['Broken heart','Two tiles are wrong!',4,5,'r44U1212D33',X+'r',1,{pre:'r44U1112D32'}]]],
+['Mirror',[
+ ['Half a mountain','Draw the other side. Make it match!',4,1,'222',X,1,{mirror:1}],
+ ['Half a house','Make both sides the same.',4,1,'22DDLL',X,1,{mirror:1}],
+ ['Half a heart','Start with red.',4,2,'r12D33',X+'rb',1,{mirror:1}],
+ ['Butterfly','Give it another wing.',4,2,'p1RD32DL4',X+'pg',1,{mirror:1}],
+ ['Tall tree','Copy the branches on the other side.',4,0,'g22L22LLDL',X+'gr',1,{mirror:1}]]],
+['Memory',[
+ ['Look first','Look! It hides when you tap.',3,2,'RRD',A,1,{mem:1}],
+ ['Candy cane','Remember the shape.',3,4,'UURRD',A,1,{mem:1}],
+ ['Color corner','Remember the colors too!',3,2,'rRRbDD',A+'rbg',1,{mem:1}],
+ ['Number 7','Draw a 7 from memory.',3,1,'RR3DD',X,1,{mem:1}],
+ ['Little boat','Look for a long time first.',2,3,'RRRR3LL4',X,1,{mem:1}]]],
+['Big thinkers',[
+ ['Two tiles only','Eat them all with just 2 tiles!',1,1,'RD',A,4,{berries:'22 33 44 55'}],
+ ['Rock hopper','4 tiles. Go over every rock!',0,3,'URRD',A,4,{rocks:'13 33 53 73',berries:'23 43 63 83'}],
+ ['Little gates','Draw one gate. Jump. Repeat!',0,4,'URDjR',A+'j',4],
+ ['Candy mountains','Two colors, 4 tiles.',0,3,'r1b2','12rby',4],
+ ['Spiral','Round and round, bigger and bigger!',4,3,'RULLDDRRRUUULLLL',A]]],
 ['Draw',[['My picture','Draw anything you want!',4,3,'',X+'jroygbp',1]]]
 ];
-const LV=WORLDS.flatMap(([w,a])=>a.map(([name,say,x,y,ans,tiles,rep=1])=>({w,name,say,x,y,ans:[...ans],tiles:[...tiles],rep,free:!ans,loop:rep>1||!ans})));
+const pts=t=>t?t.split(' ').map(p=>[+p[0],+p[1]]):[];
+const LV=WORLDS.flatMap(([w,a])=>a.map(([name,say,x,y,ans,tiles,rep=1,o={}])=>{
+  const lv={w,name,say,x,y,ans:[...ans],tiles:[...tiles],rep,free:w==='Draw',loop:rep>1||w==='Draw',rocks:pts(o.rocks),berries:pts(o.berries),pre:[...(o.pre||'')],mem:!!o.mem,mirror:!!o.mirror};
+  lv.goal=lv.berries.length>0;
+  if(lv.goal&&!lv.loop){lv.ans=path(lv,x,y,0);lv.cap=lv.ans.length+(o.slack??2)}
+  else lv.cap=lv.free?60:lv.loop||lv.pre.length?lv.ans.length:lv.ans.length+6;
+  return lv}));
+function hitRock(lv,x,y){return x<0||y<0||x>W||y>H||lv.rocks.some(r=>r[0]===x&&r[1]===y)}
+function bite(lv,m,x,y){const i=lv.berries.findIndex(b=>b[0]===x&&b[1]===y);return i<0?m:m|1<<i}
+function path(lv,x,y,m){ // shortest way to eat every berry from here
+  const all=(1<<lv.berries.length)-1,seen=new Set([[x,y,m].join()]);let q=[[x,y,m,[]]];
+  while(q.length){const n=[];for(const[x,y,m,p]of q){if(m===all)return p;
+    for(const t of lv.tiles){const nx=x+MOVE[t][0],ny=y+MOVE[t][1];if(hitRock(lv,nx,ny))continue;const nm=bite(lv,m,nx,ny),k=[nx,ny,nm].join();if(!seen.has(k)){seen.add(k);n.push([nx,ny,nm,[...p,t]])}}}q=n}
+  return null}
 
 function run(prog,rep,lv){ // the whole program as steps, stopping at the wall
   let x=lv.x,y=lv.y,c='b',jump=false;const out=[];
@@ -127,12 +176,16 @@ function run(prog,rep,lv){ // the whole program as steps, stopping at the wall
     if(COL[t]){c=t;out.push({i,x,y,c});return}
     if(t==='j'){jump=true;out.push({i,x,y,c});return}
     const[a,b]=MOVE[t],nx=x+a,ny=y+b;
-    if(nx<0||ny<0||nx>W||ny>H){out.push({i,x,y,c,bump:true});jump=false;return}
+    if(hitRock(lv,nx,ny)){out.push({i,x,y,c,bump:true});jump=false;return}
     out.push({i,x:nx,y:ny,c,from:[x,y],jump,t});x=nx;y=ny;jump=false});
   return out}
 const key=(a,b)=>[a,b].map(p=>p.join()).sort().join('|');
 function edges(steps){const m=new Map();steps.forEach(s=>{if(s.from&&!s.jump)m.set(key(s.from,[s.x,s.y]),s.c)});return m}
 function same(a,b){return a.size===b.size&&[...a].every(([k,c])=>b.get(k)===c)}
+
+const eaten=(lv,steps)=>steps.reduce((m,s)=>bite(lv,m,s.x,s.y),0);
+const flipKey=k=>key(...k.split('|').map(p=>{const[x,y]=p.split(',');return[W-x,+y]}));
+function won(lv,steps){return lv.goal?eaten(lv,steps)===(1<<lv.berries.length)-1:same(edges(run(lv.ans,lv.rep,lv)),edges(steps))}
 
 const $=id=>document.getElementById(id),fast=new URLSearchParams(location.search).has('fast');
 const S=(d,o='')=>`<svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="3" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true" ${o}>${d}</svg>`;
@@ -142,6 +195,7 @@ $('ear').innerHTML=S('<path d="M4 5h16v11H11l-5 4v-4H4z"/><path d="M8 9h8M8 12h5
 $('undo').innerHTML=S('<path d="M9 5L4 10l5 5M4 10h10a5 5 0 0 1 0 10h-3"/>');
 $('clear').innerHTML=S('<path d="M4 7h16M9 7V4h6v3M6 7l1 13h10l1-13"/>');
 $('bulb').innerHTML=S('<path d="M9 18h6M10 21h4M8 14a6 6 0 1 1 8 0c-1 1-1 2-1 3H9c0-1 0-2-1-3z"/>');
+$('eye').innerHTML=S('<path d="M2 12Q12 1 22 12 12 23 2 12z"/><circle cx="12" cy="12" r="3"/>');
 $('cam').innerHTML=S('<path d="M3 8h4l2-3h6l2 3h4v12H3z"/><circle cx="12" cy="13.5" r="3.5"/>');
 $('shut').innerHTML=S('<path d="M5 5l14 14M19 5L5 19"/>');
 const PLAY=S('<path d="M6 4l14 8-14 8z" fill="currentColor"/>'),STOP=S('<path d="M6 6h12v12H6z" fill="currentColor"/>');
@@ -149,38 +203,48 @@ const PLAY=S('<path d="M6 4l14 8-14 8z" fill="currentColor"/>'),STOP=S('<path d=
 let store={};try{store=JSON.parse(localStorage.getItem('doodle-snail')||'{}')}catch{}
 const done=new Set(store.done||[]);let mute=!!store.mute;
 const save=()=>{try{localStorage.setItem('doodle-snail',JSON.stringify({done:[...done],mute,last:cur}))}catch{}};
-let cur=0,prog=[],rep=1,playing=0,fails=0,drawn=[],pos,flip=false,missing=[];
+let cur=0,prog=[],rep=1,playing=0,fails=0,drawn=[],pos,flip=false,missing=[],ate=0,pick=-1,peek=false;
 
 let ac;function beep(f,d=.12,at=0){if(mute||fast)return;try{ac=ac||new(window.AudioContext||webkitAudioContext)();const o=ac.createOscillator(),g=ac.createGain(),t=ac.currentTime+at;o.type='triangle';o.frequency.value=f;g.gain.setValueAtTime(.18,t);g.gain.exponentialRampToValueAtTime(.001,t+d);o.connect(g).connect(ac.destination);o.start(t);o.stop(t+d)}catch{}}
 function speak(s){if(mute||fast||!window.speechSynthesis)return;speechSynthesis.cancel();const u=new SpeechSynthesisUtterance(s);u.rate=.9;u.lang='en-US';speechSynthesis.speak(u)}
 
 const SNAIL=`<g stroke="#17212b" stroke-width=".07" stroke-linecap="round" stroke-linejoin="round"><path d="M-.55 .3Q-.5 .12-.2 .14H.2Q.24-.12 .42-.12 .62-.1 .58 .14 .54 .3 .3 .3z" fill="#f4a261"/><path d="M.38-.1L.34-.36M.52-.1L.58-.34"/><circle cx="-.1" cy="-.06" r=".32" fill="#d9823f"/><path d="M-.1-.06a.09.09 0 1 1 .09.09A.19.19 0 1 1 .08-.14" fill="none"/><circle cx=".34" cy="-.38" r=".05" fill="#17212b"/><circle cx=".58" cy="-.36" r=".05" fill="#17212b"/></g>`;
+const ROCK='<path d="M-.36 .3L-.42-.02-.2-.32 .14-.36 .4-.08 .38 .3z" fill="#8d99a6" stroke="#17212b" stroke-width=".07" stroke-linejoin="round"/><path d="M-.16-.12L.06-.2" stroke="#fff" stroke-width=".07" stroke-linecap="round"/>';
+const BERRY='<path d="M0 .36C-.3 .16-.34-.02-.28-.14-.2-.26-.06-.2 0-.18 .06-.2 .2-.26 .28-.14 .34-.02 .3 .16 0 .36z" fill="#ed1c24" stroke="#17212b" stroke-width=".06"/><path d="M-.2-.24L0-.16 .2-.24M0-.16V-.38" stroke="#157a36" stroke-width=".09" stroke-linecap="round" fill="none"/><path d="M-.1 .02v.02M.1 .02v.02M0 .16v.02" stroke="#fff" stroke-width=".06" stroke-linecap="round"/>';
 const ln=(a,b,c,w,x='')=>`<line x1="${a[0]}" y1="${a[1]}" x2="${b[0]}" y2="${b[1]}" stroke="${c}" stroke-width="${w}" stroke-linecap="round" ${x}/>`;
 function paint(){
   const lv=LV[cur];let h='<rect x="-.7" y="-.7" width="9.4" height="7.4" fill="#fff"/>';
   for(let x=0;x<=W;x++)for(let y=0;y<=H;y++)h+=`<circle cx="${x}" cy="${y}" r=".05" fill="#b4bfcc"/>`;
-  if(!lv.free)for(const[k,c]of edges(run(lv.ans,lv.rep,lv))){const[a,b]=k.split('|').map(p=>p.split(','));h+=ln(a,b,COL[c],.34,'opacity=".22"');if(missing.includes(k))h+=ln(a,b,'#ed1c24',.1,'class="miss" stroke-dasharray=".02 .22"')}
+  const seg=k=>k.split('|').map(p=>p.split(','));
+  if(lv.mirror)h+=ln([4,-.6],[4,6.6],'#7f8b99',.05,'stroke-dasharray=".12 .2"');
+  if(!lv.free&&!lv.goal)for(const[k,c]of edges(run(lv.ans,lv.rep,lv))){const[a,b]=seg(k);
+    if(lv.mirror){const[p,q]=seg(flipKey(k));h+=ln(p,q,COL[c],.2)}
+    if(!lv.mirror&&(!lv.mem||!prog.length||peek||missing.length)||missing.includes(k))h+=ln(a,b,COL[c],.34,'opacity=".22"');
+    if(missing.includes(k))h+=ln(a,b,'#ed1c24',.1,'class="miss" stroke-dasharray=".02 .22"')}
+  lv.rocks.forEach(p=>h+=`<g transform="translate(${p})">${ROCK}</g>`);
+  lv.berries.forEach((p,i)=>{if(!(ate>>i&1))h+=`<g transform="translate(${p})">${BERRY}</g>`});
   drawn.forEach(d=>h+=ln(d.a,d.b,COL[d.c],.2));
   h+=`<g transform="translate(${pos.x} ${pos.y-.12}) scale(${flip?-1:1} 1)">${SNAIL}</g>`;
   $('b').innerHTML=h}
 function strip(on=-1){
-  const lv=LV[cur],max=cap(lv);let h=prog.map((t,i)=>`<button class="s ${t==='j'?'j':''} ${i===on?'on':''}" data-i="${i}" style="${COL[t]?`background:${COL[t]}`:''}" aria-label="Take out ${NAME[t]}">${face(t)}</button>`).join('');
+  const lv=LV[cur],max=lv.cap;let h=prog.map((t,i)=>`<button class="s ${t==='j'?'j':''} ${i===on||i===pick?'on':''}" data-i="${i}" style="${COL[t]?`background:${COL[t]}`:''}" aria-label="${lv.pre.length?'Change':'Take out'} ${NAME[t]}">${face(t)}</button>`).join('');
   const empty=lv.free?1:Math.max(0,max-prog.length);
-  for(let i=0;i<Math.min(empty,lv.loop&&!lv.free?empty:1);i++)h+='<span class="s empty"></span>';
+  for(let i=0;i<Math.min(empty,(lv.loop||lv.goal)&&!lv.free?empty:1);i++)h+='<span class="s empty"></span>';
   $('slots').innerHTML=h;$('n').textContent='× '+rep;
   $('go').innerHTML=playing?STOP+'Stop':PLAY+'Go';$('go').classList.toggle('stop',!!playing);
   if(on>=0)$('slots').children[on]?.scrollIntoView({block:'nearest'})}
-const cap=lv=>lv.free?60:lv.loop?lv.ans.length:lv.ans.length+6;
 function unhint(){document.querySelectorAll('.hint').forEach(e=>e.classList.remove('hint'))}
-function reset(){const lv=LV[cur];playing=0;drawn=[];pos={x:lv.x,y:lv.y};flip=false;missing=[];win(false);unhint()}
+function reset(){const lv=LV[cur];playing=0;drawn=[];pos={x:lv.x,y:lv.y};flip=false;missing=[];ate=0;pick=-1;peek=false;win(false);unhint()}
 function win(on){$('win').hidden=!on;$('ctl').hidden=on}
 function load(i,talk){
-  cur=Math.max(0,Math.min(LV.length-1,i));const lv=LV[cur];prog=[];rep=1;fails=0;reset();
+  cur=Math.max(0,Math.min(LV.length-1,i));const lv=LV[cur];prog=[...lv.pre];rep=1;fails=0;reset();
   $('name').textContent=(lv.free?'':(cur+1)+'. ')+lv.name;$('say').textContent=lv.say;$('b').setAttribute('aria-label',lv.name+'. '+lv.say);
   $('tiles').innerHTML=lv.tiles.map(t=>`<button class="t ${COL[t]?'col':''} ${t==='j'?'j':''}" data-t="${t}" style="${COL[t]?`background:${COL[t]}`:''}" aria-label="${NAME[t]}">${face(t)}</button>`).join('');
-  $('rep').hidden=!lv.loop;$('bulb').hidden=lv.free;$('cam').hidden=!lv.free;
+  $('rep').hidden=!lv.loop;$('undo').hidden=lv.pre.length>0;$('eye').hidden=!lv.mem;$('bulb').hidden=lv.free;$('cam').hidden=!lv.free;
   paint();strip();save();if(talk)speak(lv.say);else window.speechSynthesis?.cancel()}
-function add(t){if(playing)return;const lv=LV[cur];if(drawn.length||!$('win').hidden){reset();paint()}if(prog.length>=cap(lv)){beep(160);return}prog.push(t);unhint();beep(420+prog.length*12,.08);strip()}
+function add(t){if(playing)return;const lv=LV[cur];if(drawn.length||!$('win').hidden){reset();paint()}
+  if(lv.pre.length){if(pick<0){beep(160);help();return}prog[pick]=t;pick=-1;unhint();beep(520,.08);strip();return}
+  if(prog.length>=lv.cap){beep(160);return}prog.push(t);unhint();beep(420+prog.length*12,.08);if(lv.mem)paint();strip()}
 const wait=ms=>new Promise(r=>setTimeout(r,fast?0:ms));
 async function go(){
   if(playing){reset();paint();strip();return}
@@ -192,25 +256,31 @@ async function go(){
     if(s.from){if(s.x!==s.from[0])flip=s.x<s.from[0];
       if(!s.jump)drawn.push({a:s.from,b:s.from,c:s.c});const n=fast?1:6;
       for(let k=1;k<=n;k++){const f=k/n,x=s.from[0]+(s.x-s.from[0])*f,y=s.from[1]+(s.y-s.from[1])*f;pos={x,y:y-(s.jump?Math.sin(f*Math.PI)*.6:0)};if(!s.jump)drawn.at(-1).b=[x,y];paint();await wait(ms/n);if(playing!==me)return}
+      ate=bite(lv,ate,s.x,s.y);paint();
       beep(s.jump?700:360+(H-s.y)*50,.1)}
     else{beep(s.bump?130:520,.1);await wait(ms*.6)}}
   if(playing!==me)return;playing=0;strip();if(lv.free)return;
-  const want=edges(run(lv.ans,lv.rep,lv)),got=edges(steps);
-  if(same(want,got)){done.add(cur);save();[523,659,784,1047].forEach((f,i)=>beep(f,.2,i*.12));const y=['You did it!','Great job!','Wow!','Super!'][cur%4];$('yay').textContent=y;win(true);$('next').focus({preventScroll:true});speak(y)}
-  else{fails++;missing=[...want].filter(([k,c])=>got.get(k)!==c).map(([k])=>k);paint();beep(220,.2);speak('Almost! Try again.');if(fails>1)help()}}
+  if(won(lv,steps)){done.add(cur);save();[523,659,784,1047].forEach((f,i)=>beep(f,.2,i*.12));const y=['You did it!','Great job!','Wow!','Super!'][cur%4];$('yay').textContent=y;win(true);$('next').focus({preventScroll:true});speak(y)}
+  else{fails++;const want=edges(run(lv.ans,lv.rep,lv)),got=edges(steps);missing=lv.goal?[]:[...want].filter(([k,c])=>got.get(k)!==c).map(([k])=>k);paint();beep(220,.2);speak('Almost! Try again.');if(fails>1)help()}}
 function help(){ // light up the next tile to tap
   if(playing)return;const lv=LV[cur];unhint();
-  const ok=prog.every((t,i)=>t===lv.ans[i]);
-  const el=!ok?$('undo'):prog.length<lv.ans.length?document.querySelector(`[data-t="${lv.ans[prog.length]}"]`):rep<lv.rep?$('more'):rep>lv.rep?$('less'):$('go');
+  const tile=t=>document.querySelector(`[data-t="${t}"]`);let el;
+  if(lv.pre.length){const i=prog.findIndex((t,i)=>t!==lv.ans[i]);el=i<0?$('go'):i===pick?tile(lv.ans[i]):$('slots').children[i]}
+  else if(lv.goal&&!lv.loop){ // any good route counts, so plan from where the snail would be
+    const st=run(prog,1,lv),end=st.at(-1)||lv,p=path(lv,end.x,end.y,eaten(lv,st));
+    el=p&&!p.length?$('go'):!p||p.length>lv.cap-prog.length?$('undo'):tile(p[0])}
+  else{const ok=prog.every((t,i)=>t===lv.ans[i]);
+    el=!ok?$('undo'):prog.length<lv.ans.length?tile(lv.ans[prog.length]):rep<lv.rep?$('more'):rep>lv.rep?$('less'):$('go')}
   el?.classList.add('hint')}
 function list(){$('lvls').innerHTML=WORLDS.map(([w])=>`<h3>${w}</h3><div class="lv">`+LV.map((l,i)=>l.w!==w?'':`<button data-l="${i}" class="${done.has(i)?'done':''} ${i===cur?'cur':''}" aria-label="Level ${i+1}, ${l.name}${done.has(i)?', done':''}">${l.free?'★':i+1}</button>`).join('')+'</div>').join('');$('dlg').showModal()}
 function sound(){$('snd').innerHTML=S('<path d="M4 9v6h4l5 4V5L8 9z" fill="currentColor"/>'+(mute?'<path d="M17 9l5 6M22 9l-5 6"/>':'<path d="M17 8q3 4 0 8"/>'))}
 function photo(){const s=new XMLSerializer().serializeToString($('b')).replace('<svg','<svg width="1410" height="1110"'),im=new Image();im.onload=()=>{const c=document.createElement('canvas');c.width=1410;c.height=1110;c.getContext('2d').drawImage(im,0,0,1410,1110);const a=document.createElement('a');a.download='my-snail-picture.png';a.href=c.toDataURL('image/png');a.click()};im.src='data:image/svg+xml;charset=utf-8,'+encodeURIComponent(s)}
 
 $('tiles').onclick=e=>{const b=e.target.closest('[data-t]');if(b)add(b.dataset.t)};
-$('slots').onclick=e=>{const b=e.target.closest('[data-i]');if(b&&!playing){prog.splice(+b.dataset.i,1);reset();paint();strip()}};
+$('slots').onclick=e=>{const b=e.target.closest('[data-i]');if(!b||playing)return;const i=+b.dataset.i;if(LV[cur].pre.length){reset();pick=i;beep(480,.06)}else{prog.splice(i,1);reset()}paint();strip()};
 $('undo').onclick=()=>{if(playing)return;prog.pop();reset();paint();strip()};
-$('clear').onclick=()=>{prog=[];rep=1;reset();paint();strip()};
+$('eye').onclick=()=>{if(playing)return;peek=true;paint();setTimeout(()=>{peek=false;if(!playing)paint()},1800)};
+$('clear').onclick=()=>{prog=[...LV[cur].pre];rep=1;reset();paint();strip()};
 $('bulb').onclick=help;$('go').onclick=go;$('cam').onclick=photo;
 const turn=d=>{if(playing)return;rep=Math.max(1,Math.min(8,rep+d));reset();paint();strip();beep(400+rep*40,.08)};
 $('more').onclick=()=>turn(1);$('less').onclick=()=>turn(-1);
